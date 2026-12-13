@@ -14,10 +14,10 @@ actually holds.
 This compares them against the committed story payloads, which is the same source
 the site draws and the only copy CI can see, `data/` being gitignored:
 
-* `story/trend-national.json` — the 2006-anchored fall, by the definition
-  `make_social_card.facts()` uses, imported rather than restated
-* `story/deweather.json` — the weather share of that fall, and the independent
-  per-station median that is quoted beside it
+* `story/deweather.json` — both changes in the fixed-station panel and
+  the independent median of station-level slope ratios. The social card
+  uses the national series since 2006, which rounds to the same decline
+  today but covers a different population and period.
 * `story/pitfalls.json` — the PM10 leak's share of R², and the ratio sin/cos
   encoding buys over a raw bearing under OLS
 
@@ -35,7 +35,6 @@ a sentence must not switch its own check off.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 import sys
@@ -111,24 +110,6 @@ def m2_rolling_r2() -> dict[str, float]:
     return rows
 
 
-def card_facts() -> dict[str, Any]:
-    """`make_social_card.facts()`, imported so the fall has one definition.
-
-    Restating "(first - last) / first over the balanced window" here would create
-    a second place for that choice to be made, which is the defect this file is
-    about.
-    """
-    spec = importlib.util.spec_from_file_location(
-        "_social_card", REPO_ROOT / "scripts" / "make_social_card.py"
-    )
-    if spec is None or spec.loader is None:  # pragma: no cover - packaging accident
-        raise SystemExit("cannot import scripts/make_social_card.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    facts: dict[str, Any] = module.facts()
-    return facts
-
-
 def agrees(quoted: float, actual: float, places: int | None) -> bool:
     if places is None:
         return quoted == actual
@@ -182,8 +163,17 @@ class Claim:
 
 
 def build_claims() -> list[Claim]:
-    trend = card_facts()
     deweather = load("deweather")
+    panel = deweather["panel"]
+    first, last = deweather["series"][0], deweather["series"][-1]
+    station_count = len(set(panel["stations"]))
+    if panel["balanced_since"] != first["year"] or panel["n_stations"] != station_count:
+        raise SystemExit("deweather.json: inconsistent fixed-station panel")
+    # The exported fall was calculated before rounding the annual levels.
+    # Compare whole percentages exactly after rounding, so 61 cannot pass as 60.
+    observed_pct = round(100 * panel["observed_fall"] / first["observed"])
+    contrast_pct = round(100 * panel["weather_share_of_fall"])
+    headline_files = ("README.md", "README.en.md", "reader-test.md")
     pitfalls = load("pitfalls")
 
     leak = {row["feature_set"]: row for row in pitfalls["tables"]["leakage_price"]}
@@ -202,19 +192,39 @@ def build_claims() -> list[Claim]:
 
     return [
         Claim(
-            "national fall since 2006",
+            "M4 panel start year",
+            r"年均值在\s*(\d{4})–|fell \d+% between (\d{4}) and",
+            first["year"],
+            None,
+            files=headline_files,
+        ),
+        Claim(
+            "M4 panel end year",
+            r"年均值在\s*\d{4}–(\d{4})|fell \d+% between \d{4} and (\d{4})",
+            last["year"],
+            None,
+            files=headline_files,
+        ),
+        Claim(
+            "M4 fixed stations",
+            r"同一批\s*(\d+)\s*個測站|Across the same (\d+) stations",
+            station_count,
+            None,
+            files=headline_files,
+        ),
+        Claim(
+            "M4 observed fall (%)",
             r"降了\s*(\d+)%|fell\s*(?:by\s*)?(\d+)%",
-            float(trend["drop_pct"]),
-            0,
-            files=("README.md", "README.en.md", "reader-test.md"),
+            observed_pct,
+            None,
+            files=headline_files,
         ),
         Claim(
             "weather share of the fall",
             r"降幅比觀測值少\s*(\d+)%|decline is\s*(\d+)%\s*smaller than the observed decline",
-            float(deweather["panel"]["weather_share_of_fall"]),
-            0,
-            scale=100.0,
-            files=("README.md", "README.en.md", "reader-test.md"),
+            contrast_pct,
+            None,
+            files=headline_files,
         ),
         Claim(
             "median per-station share",

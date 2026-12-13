@@ -2,6 +2,8 @@
 
 [![English Version](https://img.shields.io/badge/README-English%20Version-2563eb?style=for-the-badge)](README.en.md)
 
+[開啟台灣空品圖集](https://kuotunyu.github.io/air-quality/) · [查詢測站並匯出 CSV](https://kuotunyu.github.io/air-quality/explore/) · [本機建站](#本機建站)
+
 [![CI](https://github.com/kuotunyu/air-quality/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/air-quality/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![DuckDB-WASM](https://img.shields.io/badge/DuckDB--WASM-In--Browser-FFF000?logo=duckdb&logoColor=black)
@@ -13,12 +15,14 @@
 > 3.40 億筆資料，標記品質而不悄悄修補，
 > 附上完整開源的管線與一個互動網站。
 
-### 台灣的 PM2.5 在 2008–2025 年間下降了 60%；氣象標準化後的降幅比觀測值少 43%。
+### 同一批 61 個測站的 PM2.5 年均值在 2008–2025 年間下降了 60%。氣象標準化後的降幅比觀測值少 43%。
 
-這個 43% 是兩條序列下降幅度的差額比例，不是「天氣造成 43%」的因果證明；剩餘也不是排放或政策貢獻估計。
-這是把氣象條件標準化之後量出的對比：61 個測站、同一批資料、兩條線。
-用另一種完全不同的聚合方式（逐站斜率比值的中位數）再問一次，答案是 42.2%。
+這兩個百分比取自[同一批測站的逐年觀測與氣象標準化序列](web/public/data/story/deweather.json)。
+43% 是兩條序列的降幅差額除以觀測降幅，不能推算天氣、排放或政策的因果貢獻。
+若改看逐站斜率比值的中位數，答案是 42.2%。
 已發布的 M4 尚未使用 ERA5 BLH，長程傳輸也仍是限制。
+
+圖集首頁與分享圖卡另用 [2006 年起的全站序列](web/public/data/story/trend-national.json)，各年的測站組成可能不同。
 
 ---
 
@@ -224,9 +228,22 @@ predictive generalisation；整組結果不是因果歸因、校正或融合。E
 
 ---
 
-## local端執行
+## 本機建站
 
-### Python Data Pipeline (CLI)
+只想看圖或查詢資料，請準備 Node.js 22.12 以上和 npm 9.6.5 以上，從專案根目錄執行下列指令。第一次安裝套件需要網路。
+
+```bash
+cd web
+npm ci
+npm run build
+npm run preview
+```
+
+用瀏覽器開啟終端顯示的網址。圖集使用專案內附的站月統計與各章資料，查詢頁可用 PM2.5、PM10 兩份站日 Parquet。下載原始逐時資料和執行 Python 管線都可以略過。詳見[網站資料說明](web/README.md)。
+
+## 重建資料管線
+
+若要更新資料，請另從專案根目錄準備 Python 3.12 以上及 uv。以下指令檢查環境、探查來源並下載少量樣本。
 
 ```bash
 uv sync                     # 安裝 Python 依賴與環境
@@ -235,16 +252,7 @@ uv run twair doctor         # 驗證系統環境與依賴相容性
 uv run twair probe sources  # 解析年度目錄並取得即時資料樣本
 ```
 
-從 source checkout 執行時，repository root 即為工作目錄。若從安裝好的 wheel 執行，可在啟動前設定 `TWAIR_WORKSPACE_DIR` 環境變數。`probe sources` 指令會自動解析環境部最新開放檔案目錄結構並驗證連線，確保取得之資料與配置具備完全再現性。
-
-### Web Dashboard (Astro)
-
-```bash
-uv run twair export web                 # 從 Parquet 匯出前端分析資料層
-cd web && npm install && npm run dev    # 本地啟動：http://localhost:4321
-```
-
-Astro 靜態架構，所有圖表於建置期直接編譯為原生向量 SVG，支援深淺色主題切換，無須依賴額外繪圖套件，且在禁用 JavaScript 環境下仍具備完整可讀性。
+完整流程見[資料來源](docs/data-sources.md)與[管線指令](docs/working-rules.md#commands)。先備妥逐時資料庫與各章分析結果，才執行 `uv run twair export web` 更新網站資料。若從已安裝的 wheel 執行，可用 `TWAIR_WORKSPACE_DIR` 指定工作目錄。
 
 ---
 

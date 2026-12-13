@@ -35,7 +35,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import polars as pl
 import pytest
 from scripts import check_chapter_titles as chapter_titles
 from scripts import check_cjk_spacing as cjk_spacing
@@ -257,7 +256,28 @@ class TestSilenceIsNotAPass:
         assert len(problems) == 1
         assert "no longer matches" in problems[0]
 
-    def test_the_weather_contrast_claim_matches_noncausal_wording(self) -> None:
+        # The national and fixed-station series both round to 60%. A correct
+        # percentage with the wrong years or station set must still fail.
+        claims = headline.build_claims()
+        for name in ("README.md", "README.en.md", "reader-test.md"):
+            text = headline.SOURCES[name].read_text(encoding="utf-8")
+            relevant = [claim for claim in claims if name in claim.files]
+            for item in relevant:
+                assert not item.check(name, text), (name, item.what)
+            period = "2008 and 2025" if name == "README.en.md" else "2008–2025"
+            for correct, wrong in (
+                (period, period.replace("2008", "2006")),
+                (period, period.replace("2025", "2024")),
+                ("61 ", "62 "),
+                ("60%", "61%"),
+                ("43%", "42%"),
+            ):
+                stale = text.replace(correct, wrong, 1)
+                assert any(item.check(name, stale) for item in relevant), (name, wrong)
+
+    def test_the_weather_contrast_claim_matches_noncausal_wording(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         pattern = (
             r"降幅比觀測值少\s*(\d+)%|"
             r"decline is\s*(\d+)%\s*smaller than the observed decline"
@@ -277,6 +297,28 @@ class TestSilenceIsNotAPass:
             == []
         )
         assert claim.check("README.md", "氣象標準化把其中 43% 歸於天氣")
+
+        # Change only the M4 panel so that the social card cannot supply the
+        # right answer by coincidence. 40 → 20 observed, 35 → 20 normalised.
+        load = headline.load
+        payload = load("deweather")
+        payload["series"][0].update(observed=40, normalised=35)
+        payload["series"][-1].update(observed=20, normalised=20)
+        payload["panel"].update(observed_fall=20, normalised_fall=15, weather_share_of_fall=0.25)
+        monkeypatch.setattr(
+            headline, "load", lambda name: payload if name == "deweather" else load(name)
+        )
+        claims = headline.build_claims()
+        for name in ("README.md", "README.en.md", "reader-test.md"):
+            text = headline.SOURCES[name].read_text(encoding="utf-8")
+            revised = text.replace("60%", "50%").replace("43%", "25%")
+            for item in claims:
+                if name in item.files:
+                    assert not item.check(name, revised), (name, item.what)
+
+        payload["panel"]["n_stations"] += 1
+        with pytest.raises(SystemExit, match="inconsistent fixed-station panel"):
+            headline.build_claims()
 
 
 class TestTypographyIsNotADisagreement:
@@ -1658,6 +1700,8 @@ def verified_audit_prose_fixture() -> tuple[
         else None
     )
     if generation is not None and generation.is_dir():
+        import polars as pl
+
         return (
             json.loads((generation / "summary.json").read_text(encoding="utf-8")),
             pl.read_parquet(generation / "control_summary.parquet").to_dicts(),

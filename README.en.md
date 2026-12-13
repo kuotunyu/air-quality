@@ -2,6 +2,8 @@
 
 [![繁體中文版](https://img.shields.io/badge/README-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%E7%89%88-2563eb?style=for-the-badge)](README.md)
 
+[Open the Taiwan air quality atlas](https://kuotunyu.github.io/air-quality/) · [Query stations and export CSV](https://kuotunyu.github.io/air-quality/explore/) · [Build locally](#build-locally)
+
 [![CI](https://github.com/kuotunyu/air-quality/actions/workflows/ci.yml/badge.svg)](https://github.com/kuotunyu/air-quality/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![DuckDB-WASM](https://img.shields.io/badge/DuckDB--WASM-In--Browser-FFF000?logo=duckdb&logoColor=black)
@@ -13,12 +15,14 @@
 > 340 million measurements, quality-flagged rather than quietly repaired,
 > with an open pipeline and an interactive site on top.
 
-### Taiwan's PM2.5 fell 60% between 2008 and 2025; the meteorologically standardised decline is 43% smaller than the observed decline.
+### Across the same 61 stations, annual mean PM2.5 fell 60% between 2008 and 2025. The meteorologically standardised decline is 43% smaller than the observed decline.
 
-That 43% is a contrast between two estimated declines, not causal proof that weather produced 43% of the change; the remainder is not an emissions or policy estimate.
-Measured by standardising meteorological conditions: 61 stations, one set of rows, two lines.
-Asked again by a completely different aggregation (the median of per-station slope ratios), the answer is 42.2%.
+Both percentages use [annual observations and meteorologically standardised values from the same stations](web/public/data/story/deweather.json).
+The 43% is the gap between the two declines divided by the observed decline. It cannot establish how much weather, emissions or policy caused the change.
+Using the median of per-station slope ratios, the answer is 42.2%.
 The published M4 does not yet use ERA5 BLH, and long-range transport remains a limitation.
+
+The atlas homepage and social card use a separate [national series starting in 2006](web/public/data/story/trend-national.json), whose stations can vary from year to year.
 
 ---
 
@@ -231,9 +235,22 @@ live in [docs/data-sources.md](docs/data-sources.md) and
 
 ---
 
-## Run Locally
+## Build locally
 
-### Python Data Pipeline (CLI)
+To browse the atlas or query data, start at the repository root with Node.js 22.12 or later and npm 9.6.5 or later. The first dependency install requires network access.
+
+```bash
+cd web
+npm ci
+npm run build
+npm run preview
+```
+
+Open the URL printed in the terminal. The checkout includes monthly station summaries, chapter data and daily PM2.5 and PM10 Parquet files for the explorer. You can skip the Python pipeline and hourly downloads. See [the web data guide](web/README.md).
+
+## Rebuild the data
+
+For a data refresh, start separately at the repository root with Python 3.12 or later and uv. These commands check the environment, discover sources and download small samples.
 
 ```bash
 uv sync                     # Install Python dependencies and virtual environment
@@ -242,16 +259,7 @@ uv run twair doctor         # Verify system environment and dependencies
 uv run twair probe sources  # Discover remote annual archives and sample data
 ```
 
-When executing from source checkout, the repository root serves as the default workspace. The `probe sources` utility dynamically resolves live MoENV annual archives and verifies data schema integrity without relying on hardcoded URLs.
-
-### Web Dashboard (Astro)
-
-```bash
-uv run twair export web                 # Export analytics results from Parquet into static front-end assets
-cd web && npm install && npm run dev    # Dashboard launches on http://localhost:4321
-```
-
-Astro static site architecture: charts are compiled directly into vector SVGs during build time, providing full offline readability and zero JavaScript dependency.
+See [data sources](docs/data-sources.md) and [pipeline commands](docs/working-rules.md#commands). Run `uv run twair export web` only after preparing the hourly store and chapter analysis outputs. If using an installed wheel, set `TWAIR_WORKSPACE_DIR` to select a workspace.
 
 ---
 
