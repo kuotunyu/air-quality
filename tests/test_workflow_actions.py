@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import yaml
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = REPO_ROOT / ".github" / "workflows"
 
@@ -28,3 +30,33 @@ def test_workflows_pin_every_external_action_to_the_reviewed_release_commit() ->
         expected_revision, expected_release = REVIEWED_ACTIONS[action]
         assert all(revision == expected_revision for _path, revision, _release in usages), action
         assert all(release == expected_release for _path, _revision, release in usages), action
+
+
+def test_pages_requires_checked_default_branch_and_manual_opt_in() -> None:
+    workflow = yaml.safe_load((WORKFLOW_DIR / "ci.yml").read_text(encoding="utf-8"))
+    # PyYAML parses unquoted "on" as True under YAML 1.1.
+    publish = workflow[True]["workflow_dispatch"]["inputs"]["publish"]
+    assert publish["type"] == "boolean"
+    assert publish["default"] is False
+    deploy = workflow["jobs"]["deploy"]
+    assert set(deploy["needs"]) == {"test", "web"}
+    assert " ".join(deploy["if"].split()) == (
+        "github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && "
+        "(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))"
+    )
+
+
+def test_pages_deploys_only_the_artifact_from_this_attempt() -> None:
+    workflow = yaml.safe_load((WORKFLOW_DIR / "ci.yml").read_text(encoding="utf-8"))
+    deploy = workflow["jobs"]["deploy"]
+    assert "github.run_attempt" in deploy["env"]["PAGES_ARTIFACT"]
+    steps = deploy["steps"]
+    upload = next(
+        s for s in steps if s.get("uses", "").startswith("actions/upload-pages-artifact@")
+    )
+    verify = next(s for s in steps if "gh api" in s.get("run", ""))
+    publish = next(s for s in steps if s.get("uses", "").startswith("actions/deploy-pages@"))
+    assert steps.index(upload) < steps.index(verify) < steps.index(publish)
+    assert upload["with"]["name"] == publish["with"]["artifact_name"] == "${{ env.PAGES_ARTIFACT }}"
+    assert "$PAGES_ARTIFACT" in verify["run"]
+    assert deploy["permissions"]["actions"] == "read"

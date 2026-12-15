@@ -1,17 +1,27 @@
-name: CI
+name: 空品檢查與 Pages 發布
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR 驗收 #{0} · {1}', github.event.pull_request.number, github.event.pull_request.title)
+      || github.ref != format('refs/heads/{0}', github.event.repository.default_branch) && format('僅檢查 · {0}', github.ref_name)
+      || github.event_name == 'push' && format('正式發布 · {0}', github.ref_name)
+      || inputs.publish && format('手動發布 · {0}', github.ref_name)
+      || format('手動檢查 · {0}', github.ref_name) }} · #${{ github.run_number }}
 
 on:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
-  # A manual run is the way to redeploy the site without a commit; the deploy
-  # job below runs on it as on a push.
   workflow_dispatch:
+    inputs:
+      publish:
+        description: '檢查通過後發布 Pages（僅限預設分支，未勾選只做檢查）'
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Manual checks must not interrupt a release on the same branch.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && !inputs.publish && 'check' || 'pipeline' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -335,7 +345,7 @@ jobs:
   # web/: it rebuilt the site and published it about 44 seconds later without
   # waiting for the two jobs above, so a commit whose gates were red could
   # still go live, and every web push showed up twice in the Actions list. It
-  # is a job here now, after both gates, on pushes only — a pull request never
+  # is a job here now, after both gates, on push or explicit request — a pull request never
   # deploys. It rebuilds rather than reusing the `web` job's dist because that
   # build is the root-path one the gates are written against, and Pages serves
   # a project site under /<name>/. The local runner (scripts/check_like_ci.py)
@@ -352,10 +362,15 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: [test, web]
-    if: github.event_name != 'pull_request'
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -394,5 +409,25 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: web/dist
+          name: ${{ env.PAGES_ARTIFACT }}
+      # Upload completion can precede visibility in the run's artifact list.
+      - name: Wait for this attempt's Pages artifact
+        shell: bash
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT"
+          for delay in 1 2 4 8 16 30; do
+            sleep "$delay"
+            if name=$(gh api "$endpoint" --jq '.artifacts[] | select(.expired == false and .size_in_bytes > 0) | .name') &&
+               [[ "$name" == "$PAGES_ARTIFACT" ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::Cannot verify $PAGES_ARTIFACT. Re-run the failed deployment."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}

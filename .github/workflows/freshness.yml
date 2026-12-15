@@ -16,7 +16,8 @@
 #
 # Refreshing is still a local step. This only says when one is due.
 
-name: freshness
+name: 空品資料週檢
+run-name: "${{ github.event_name == 'schedule' && '資料週檢' || '手動檢查資料年份' }} · #${{ github.run_number }}"
 
 on:
   schedule:
