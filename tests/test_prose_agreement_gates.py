@@ -275,6 +275,25 @@ class TestSilenceIsNotAPass:
                 stale = text.replace(correct, wrong, 1)
                 assert any(item.check(name, stale) for item in relevant), (name, wrong)
 
+    @pytest.mark.parametrize("name", ["README.md", "README.en.md"])
+    def test_station_median_has_its_own_period_and_sample(self, name: str) -> None:
+        claims = {item.what: item for item in headline.build_claims() if name in item.files}
+        text = headline.SOURCES[name].read_text(encoding="utf-8")
+        for what, original, wrong in (
+            ("station analysis start", "2006–2025", "2008–2025"),
+            ("station analysis end", "2006–2025", "2006–2024"),
+            ("stations analysed", "74 ", "61 "),
+            ("significant station trends", "73 ", "74 "),
+            ("median per-station share", "42.2%", "42.1%"),
+            ("median per-station share", "42.2%", "42.3%"),
+        ):
+            claim = claims[what]
+            assert not claim.check(name, text)
+            stale = text.replace(original, wrong, 1)
+            assert claim.check(name, stale), (name, wrong)
+        missing = "\n".join(line for line in text.splitlines() if "42.2%" not in line)
+        assert claims["median per-station share"].check(name, missing)
+
     def test_the_weather_contrast_claim_matches_noncausal_wording(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

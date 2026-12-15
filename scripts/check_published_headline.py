@@ -174,6 +174,9 @@ def build_claims() -> list[Claim]:
     observed_pct = round(100 * panel["observed_fall"] / first["observed"])
     contrast_pct = round(100 * panel["weather_share_of_fall"])
     headline_files = ("README.md", "README.en.md", "reader-test.md")
+    # The station median uses the trend study, not the balanced annual panel.
+    readmes = ("README.md", "README.en.md")
+    trend_start, trend_end = deweather["period"]
     pitfalls = load("pitfalls")
 
     leak = {row["feature_set"]: row for row in pitfalls["tables"]["leakage_price"]}
@@ -227,12 +230,40 @@ def build_claims() -> list[Claim]:
             files=headline_files,
         ),
         Claim(
+            "station analysis start",
+            r"(?:涵蓋|stations in)\s*(\d{4})–",
+            trend_start,
+            None,
+            files=readmes,
+        ),
+        Claim(
+            "station analysis end",
+            r"(?:涵蓋|stations in)\s*\d{4}–(\d{4})",
+            trend_end,
+            None,
+            files=readmes,
+        ),
+        Claim(
+            "stations analysed",
+            r"年的\s*(\d+)\s*個測站，其中|covered (\d+) stations in",
+            deweather["n_stations"],
+            None,
+            files=readmes,
+        ),
+        Claim(
+            "significant station trends",
+            r"其中\s*(\d+)\s*站的氣象標準化趨勢達統計顯著|Of these, (\d+) had a statistically significant weather-normalised trend",
+            deweather["n_significant"],
+            None,
+            files=readmes,
+        ),
+        Claim(
             "median per-station share",
-            r"答案是\s*([\d.]+)%|the answer is\s*([\d.]+)%|中位數\s*\|\s*\*{0,2}([\d.]+)%",
-            float(deweather["median_weather_share"]),
-            1,
-            scale=100.0,
-            files=("README.md", "README.en.md"),
+            r"比值的中位數為\s*([\d.]+)%|median across stations was\s*([\d.]+)%",
+            # The export already fixes the share to three decimal places.
+            round(100 * deweather["median_weather_share"], 1),
+            None,
+            files=readmes,
         ),
         Claim(
             "PM10 leak share of R2",

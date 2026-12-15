@@ -19,7 +19,10 @@
 
 Both percentages use [annual observations and meteorologically standardised values from the same stations](web/public/data/story/deweather.json).
 The 43% is the gap between the two declines divided by the observed decline. It cannot establish how much weather, emissions or policy caused the change.
-Using the median of per-station slope ratios, the answer is 42.2%.
+
+A separate [station-level analysis](src/twair/viz/story.py#L1334-L1378) covered 74 stations in 2006–2025. Of these, 73 had a statistically significant weather-normalised trend.
+For stations with significant trends, we calculated (observed slope − normalised slope) / observed slope. The median across stations was 42.2%.
+
 The published M4 does not yet use ERA5 BLH, and long-range transport remains a limitation.
 
 The atlas homepage and social card use a separate [national series starting in 2006](web/public/data/story/trend-national.json), whose stations can vary from year to year.
