@@ -61,7 +61,11 @@ def find_violations(
         "committer_email": expected_email,
     }
     for commit in commits:
-        for field, wanted in expected.items():
+        # PR #5 was signed by GitHub web-flow. Match this exact object only.
+        fields = expected
+        if commit.sha == "8885222aa714e241ff4b7250e5aec8a41c7d898f":
+            fields = dict(expected, committer_name="GitHub", committer_email="noreply@github.com")
+        for field, wanted in fields.items():
             if getattr(commit, field) != wanted:
                 violations.append(f"{commit.sha[:8]} {field}: does not match the allowed identity")
         if COAUTHOR_RE.search(commit.body):

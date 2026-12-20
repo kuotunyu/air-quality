@@ -198,3 +198,26 @@ def test_an_operational_git_error_is_a_quiet_nonzero_exit(
     stderr = capsys.readouterr().err
     assert "could not run" in stderr
     assert "private git diagnostic" not in stderr
+
+
+def test_only_the_verified_pr_five_commit_can_use_the_github_committer() -> None:
+    sha = "8885222aa714e241ff4b7250e5aec8a41c7d898f"
+
+    def check(
+        digest: str = sha,
+        name: str = "GitHub",
+        email: str = "noreply@github.com",
+        author: str = EXPECTED_NAME,
+        body: str = "A measured change",
+    ) -> list[str]:
+        raw = _record(
+            sha=digest, committer_name=name, committer_email=email, author_name=author, body=body
+        )
+        return find_violations(parse_history(raw), EXPECTED_NAME, EXPECTED_EMAIL)
+
+    assert check() == []
+    assert len(check(digest=sha[:-1] + "0")) == 2
+    assert "committer_name" in check(name="unexpected")[0]
+    assert "committer_email" in check(email="unexpected@example.invalid")[0]
+    assert "author_name" in check(author="unexpected")[0]
+    assert "forbidden co-author" in check(body="Co-authored-by: unexpected")[0]
