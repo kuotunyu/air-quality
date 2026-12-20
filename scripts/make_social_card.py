@@ -179,6 +179,9 @@ def check() -> int:
         print(f"{OUT.relative_to(ROOT)} missing — run this script without --check")
         return 1
     with Image.open(OUT) as img:
+        if not isinstance(img, PngImagePlugin.PngImageFile):
+            print(f"{OUT.relative_to(ROOT)} is not a PNG — redraw it")
+            return 1
         recorded = img.text.get("twair-facts")
     if not recorded:
         print(f"{OUT.relative_to(ROOT)} carries no facts — redraw it")

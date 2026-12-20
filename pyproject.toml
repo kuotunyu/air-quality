@@ -83,7 +83,8 @@ publish = [
 # from its own spaces/forecast/requirements.txt, which is the file that has to
 # stay authoritative. The bound here matches it.
 space = [
-    "gradio>=5.9,<6",
+    "gradio==6.34.0",
+    "pillow==13.0.0",
 ]
 
 [dependency-groups]
