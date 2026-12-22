@@ -205,9 +205,9 @@ features and cleared the bar — see below.
 ### One baseline always flatters a forecast; use two
 
 M9's full backtest (74 stations, 2015–2025, 4 rolling splits, ~1.78M test rows
-per horizon) has skill against persistence **rising** with horizon (+0.175 at
-1h to +0.243 at 48h) while skill against climatology **collapses** (+0.839 to
-+0.088) and R² falls fourfold (0.859 to 0.217).
+per horizon) has skill against persistence **ending higher** than it starts
+(+0.172 at 1h, +0.315 at 48h) while skill against climatology **collapses**
+(+0.837 to +0.174) and R² falls to a third (0.859 to 0.289).
 
 All three describe the same model. Persistence degrades faster than the model,
 so the model looks better the further out you go; but it is also decaying
@@ -472,14 +472,14 @@ Four things it does deliberately, each of which cost a debugging round:
 
 ### Six hours is this model's weak horizon
 
-Two independent samples agree, which is what makes it worth writing down. The
-backtest's four splits at 6h span −0.111 to +0.303 (0.41, the widest of any
-horizon; 1h spans 0.07). A separate fit — train 2015–2024, hold out 2025, six
-stations — puts 6h skill at **−0.043**, with no station clearly positive, while
-1h, 24h and 48h stay solidly positive.
+It is the least stable horizon, not a losing one. The backtest's four splits at
+6h span +0.080 to +0.305 (0.225, the widest of any horizon; 1h spans 0.074).
 
-The likely reason: 6 hours falls between two signals. Too far for the current
-rise or fall to still carry, too near for the same hour tomorrow to help.
+This section used to say 6h loses, because two samples agreed: one split at
+−0.111, and a separate six-station fit at −0.043. Both came from the lag-feature
+leak described in `src/twair/models/forecast.py`. After the fix the six-station
+fit is **+0.256**, with every station positive (+0.098 to +0.384). Two samples
+that share one feature builder are not independent evidence.
 
 ### Health numbers: fractions, never counts
 

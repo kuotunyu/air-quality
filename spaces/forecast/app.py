@@ -66,10 +66,9 @@ SKILL = {
 }
 
 # And the same measurement on the six stations and one year bundled here, which
-# does not agree. At six hours the sample has the model *losing* to persistence
-# where the backtest has it winning. Showing only the headline would leave a
-# reader clicking through six-hour examples watching the model lose while the
-# page insisted it wins, so both ship and the app says which is which.
+# does not agree exactly. Showing only the headline would leave a reader clicking
+# through one station whose skill is far from it, so both ship and the app says
+# which is which.
 DEMO_SKILL = MANIFEST.get("demo_skill", {"overall": {}, "by_station": {}})
 
 
@@ -226,19 +225,24 @@ def forecast(station: str, timestamp: str, horizon: int) -> tuple[str, str]:
     ]
 
     if horizon == 6:
+        # The backtest range is the published per-split table (forecast.json). The
+        # sample range is read from the bundle so a rebuilt bundle cannot leave it stale.
+        stations = [v["6"] for v in DEMO_SKILL["by_station"].values() if "6" in v]
         note += [
             "",
-            "⚠️ **6 小時是這個模型最不穩的期距。** 完整回測的四個分割從 −0.111 到 +0.303，"
-            "跨度 0.41，是四個期距裡最大的（1 小時只有 0.07）。"
-            "而在這份 demo 的樣本上，六個測站沒有一個明顯為正。"
-            "\n\n這大概是因為 6 小時卡在兩種訊號中間：太遠，此刻的漲跌動量已經用完；"
-            "又太近，明天同一時刻的日夜循環還沒接上。",
+            "⚠️ **6 小時是這個模型最不穩的期距。** 完整回測的四個分割從 +0.080 到 +0.305，"
+            "跨度 0.225，是四個期距裡最大的（1 小時只有 0.074）。",
         ]
+        if stations:
+            note[-1] += (
+                f"在這份 demo 的樣本上，{len(stations)} 個測站的 skill "
+                f"從 {min(stations):+.3f} 到 {max(stations):+.3f}。"
+            )
     if horizon >= 48:
         note += [
             "",
             "⚠️ **48 小時這一欄要小心。** 對 persistence 的 skill 是四個期距裡最高的，"
-            "但對 climatology 只剩 +0.088——模型已經幾乎退化成長期平均值。"
+            f"但對 climatology 只剩 {s['climatology']:+.3f}——模型已經大致退化成長期平均值。"
             "在 persistence 自己都輸給長期平均的地方贏過 persistence，不算成就。",
         ]
     return "\n".join(lines), "\n".join(note)
@@ -316,4 +320,4 @@ if __name__ == "__main__":
     # argument wins over the environment variable (blocks.py, `ssr_mode is
     # not None`), so this pins the rendering mode the demo was built and
     # tested against rather than inheriting whatever the platform defaults to.
-    demo.launch(ssr_mode=False)
+    demo.launch(ssr_mode=False, run_history=False)
