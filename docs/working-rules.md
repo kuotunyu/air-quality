@@ -235,7 +235,7 @@ data labelled "an hour ago".
 
 Before believing any forecast score, check leakage on **real** data, not the
 fixture: no feature equalling the target in >30% of rows, and correlations
-ordered as physics predicts (lag1 0.932 > mean3 0.908 > max3 0.896 > lag2 0.883
+ordered as physics predicts (lag1 0.938 > mean3 0.911 > max3 0.897 > lag2 0.885
 > PM10_lag1 0.857) — nothing suspiciously near 1.
 
 ### The site must be able to tell two nulls apart
@@ -790,8 +790,9 @@ seasonal cycle goes too. Plotted monthly it looks like a broken chart.
 
 The result is worth knowing: observed falls 20.36 ug/m3 against the normalised
 11.52, so **43.4% of the fall is weather** — and M4's own median-of-per-station
-slope ratios says 42.2%. Two unrelated aggregations of the same fits landing
-1.2 points apart is worth more than either number alone, so both ship.
+slope ratios says 42.2%. Two different aggregations of the same fits landing
+1.2 points apart shows the share does not hinge on the aggregation; it is not
+independent evidence. Both ship.
 
 ### Chapter 8 has seven pitfalls, and the seventh comes from a different module
 

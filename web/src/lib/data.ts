@@ -293,6 +293,7 @@ export const pitfallTables = pitfalls.tables as Record<string, Record<string, un
  */
 export const deweatherEvidence = deweather as {
   method: string;
+  period: number[];
   series: { year: number; observed: number; normalised: number }[];
   panel: {
     balanced_since: number;

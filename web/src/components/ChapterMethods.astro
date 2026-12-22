@@ -81,6 +81,7 @@ const optimism = validation.find((r) => r.evaluated_on === "optimism_r2");
 const gapBuckets = imputationEvidence.buckets;
 const pooledBy = Object.fromEntries(imputationEvidence.pooled.map((r) => [r.strategy, r]));
 const gapDist = Object.fromEntries(imputationEvidence.distribution.map((r) => [r.gap_bucket, r]));
+const missingHours = imputationEvidence.distribution.reduce((sum, r) => sum + r.hours, 0);
 
 // A series is null where its strategy declined to answer, and `linePath`
 // breaks at nulls — so interpolation's line simply stops at its 3-hour limit
@@ -577,12 +578,12 @@ const dTicks = ticks(dDomain[0], dDomain[1], 4);
     </p>
 
     <p>
-      這個基準的 VIF 是 7,764 / 25,377 / 53,452。
+      這個基準的 VIF 是 7,745 / 25,643 / 53,676。
       VIF 超過 10 通常就被視為嚴重共線性。
     </p>
 
     <details>
-      <summary>各係數在 1,000 次重抽樣下的分布</summary>
+      <summary>各係數在 40 次重抽樣下的分布</summary>
       <div class="table-wrap">
         <table class="dense">
           <thead>
@@ -680,7 +681,7 @@ const dTicks = ticks(dDomain[0], dDomain[1], 4);
       但只佔缺失時數的 {n(gapDist["1h"].share_of_missing_hours * 100, 1)}%；
       超過 48 小時的缺口只有 {gapDist[">48h"].gaps} 次（佔
       {" "}{n(gapDist[">48h"].share_of_gaps * 100, 1)}%），
-      卻佔了缺失時數的 {n(gapDist[">48h"].share_of_missing_hours * 100, 1)}%。
+      卻佔了缺失時數的 {n((gapDist[">48h"].hours / missingHours) * 100, 1)}%。
       「缺了多少」有兩個答案而且方向相反—所以一個不附缺口長度分布的填補率，等於沒有說明。
     </div>
 
@@ -871,7 +872,7 @@ const dTicks = ticks(dDomain[0], dDomain[1], 4);
       <div class="card">
         <h3>風向哨兵碼</h3>
         <p class="small">
-          我原本主張 2010–2017 年的風向資料被 888（無風）與 999（儀器故障）污染。
+          我原本主張 2010–2017 年的風向資料被哨兵碼 888（風向不定）與 999（靜風）污染。
           全量掃描結果：這些代碼只出現在 1993–2004 年，
           <strong>2010–2017 年出現次數為零</strong>。
           那段期間的資料沒有這個問題，是我過度推論。

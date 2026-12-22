@@ -167,7 +167,7 @@ See [docs/legal.md](docs/legal.md) for source-specific terms and redistribution 
 | Data Stream | Cohort Scale | Held-out Improvement Rate | Median Predictive Gain<br/>(ΔRMSE · ΔR²) | Methodological Boundary |
 |---|---|---|---|---|
 | **Satellite Remote Sensing**<br/>(S5P + MAIAC) | 851 station-months<br/>(76 stations · 12 months) | - Held-quarter: 3/4 fold<br/>- Held-station: 9/10 fold<br/>- Joint transfer: 37/40 fold<br/>(Combined: 49/54) | ΔRMSE&nbsp;−0.588<br/>ΔR²&nbsp;+0.147 | Predictive only, not calibration<br/>(Calibration/fusion deferred) |
-| **ERA5 Reanalysis**<br/>(BLH + Weather) | 674,520 station-hours<br/>(77 stations · 6 variables) | - 74-station cohort: 205/222<br/>- Cross-year same-station: 63/74<br/>- Cross-year held-station: 70/74 | ΔRMSE&nbsp;−0.758<br/>ΔR²&nbsp;+0.249 | Has not been added to M4<br/>(Station met used for normalisation) |
+| **ERA5 Reanalysis**<br/>(BLH + Weather) | 632,760 paired station-hours<br/>(74 stations) | - 74-station cohort: 205/222<br/>- Cross-year same-station: 63/74<br/>- Cross-year held-station: 70/74 | ΔRMSE&nbsp;−0.758<br/>ΔR²&nbsp;+0.249 | Has not been added to M4<br/>(Station met used for normalisation) |
 
 <!--
 The 2025 M8 association and held-out predictive-value diagnostics delivered use
@@ -240,7 +240,7 @@ live in [docs/data-sources.md](docs/data-sources.md) and
 
 ## Build locally
 
-To browse the atlas or query data, start at the repository root with Node.js 22.12 or later and npm 9.6.5 or later. The first dependency install requires network access.
+To browse the atlas or query data, start at the repository root with Node.js 22.23.4 or later and npm 9.6.5 or later. The first dependency install requires network access.
 
 ```bash
 cd web

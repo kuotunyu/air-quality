@@ -172,7 +172,7 @@
 > 取算術平均本身仍然是錯的（0° 與 359° 平均得到 179.5°，正確答案是 359.5°）。
 > 月平均風向從根本上不可解釋，這一點與哨兵碼無關。
 
-哨兵處理實作於 `twair.qc.sentinels`，值改為 null 並標記為 `calm` / `instrument_fault`，
+哨兵處理實作於 `twair.qc.sentinels`，值改為 null 並標記為 `variable_direction` / `calm`，
 且**不覆寫環境部已判定為無效的格位**——官方判定比我們的推論更權威。
 
 ## 其他觀察

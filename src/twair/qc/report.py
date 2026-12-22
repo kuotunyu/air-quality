@@ -245,7 +245,7 @@ def pm_pair_diagnostics(root: Path | None = None) -> pl.DataFrame:
     PM2.5 is a physical subset of PM10, so ``PM2.5 > PM10`` cannot happen — but
     the two are measured by separate instruments with independent errors, and
     it does. Quantifying that rate matters because the baseline uses PM10
-    as a *predictor* of PM2.5 and reported r = 0.887 on monthly means. Computing
+    as a *predictor* of PM2.5 and reported r = 0.889 on monthly means. Computing
     the same correlation hourly shows how much of that came from averaging away
     independent instrument noise rather than from any relationship.
     """
@@ -596,7 +596,7 @@ def write_markdown(results: dict[str, pl.DataFrame]) -> Path:
 
 {retention_section}
 
-## 風向哨兵碼（888 無風 / 999 儀器故障）
+## 風向哨兵碼（888 風向不定 / 999 靜風）
 
 {sentinel_section}
 
@@ -606,7 +606,7 @@ PM2.5 在定義上是 PM10 的子集，因此 `PM2.5 > PM10` **物理上不可�
 但兩者由不同儀器獨立量測，誤差各自獨立，所以實際上會發生。
 
 這件事之所以重要：M1 基準把 **PM10 當作 PM2.5 的解釋變數**，
-並在月平均資料上得到 r = 0.887。同樣的相關係數改用逐時資料計算會低得多——
+並在月平均資料上得到 r = 0.889。同樣的相關係數改用逐時資料計算會低得多——
 差額來自月平均把獨立的儀器雜訊平均掉了，而不是來自任何真實關係。
 
 `zero_pm10` 欄是 PM10 讀數為 0 的配對數。比值在這些配對上沒有定義，

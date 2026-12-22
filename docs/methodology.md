@@ -90,7 +90,7 @@ $$v = WS \cdot \cos\left(\frac{\theta \cdot \pi}{180}\right)$$
 
 在線性 OLS 模型中，經由 [src/twair/analysis/pitfalls.py](../src/twair/analysis/pitfalls.py) 中的 `wind_encoding_in_a_linear_model` 實測對照：
 * **原始角度未變換**：與 $\text{PM}_{2.5}$ 的聯立 OLS 決定係數 $R^2$ 僅為 **0.0254**。
-* **三角向量分解（u/v）**：決定係數 $R^2$ 提升至 **0.0647**（效能提升達 **2.55 倍**）。
+* **sin/cos 編碼**：決定係數 $R^2$ 提升至 **0.0647**（原始方位角的 **2.55 倍**）；再加上 $u$、$v$ 分量為 **0.0661**（2.60 倍）。
 
 此外，本專案在進行角度離散化區間分類時，嚴格遵守「modulo 第一原則」，先計算 `WD_HR % 360` 確保 $360^\circ$ 正確與 $0^\circ$ 物理折疊，避免在區間分割時產生額外子群。
 
@@ -133,9 +133,9 @@ $$\text{NO}_x \equiv \text{NO} + \text{NO}_2$$
 
 ### 3. 實測證據與校正
 經由 [src/twair/analysis/pitfalls.py](../src/twair/analysis/pitfalls.py) 的 `collinearity_instability` 實測：
-* **恆等殘差驗證**：實測全台 44 年原始觀測，$\text{NO} + \text{NO}_2 - \text{NO}_x$ 的物理差值均值僅為 $0.0019\ \mu g/m^3$，最大誤差在極限容差內，恆等式絕對成立。
+* **恆等殘差驗證**：實測 2010–2017 年逐時觀測，$|\text{NO} + \text{NO}_2 - \text{NO}_x|$ 平均 $0.19$ ppb、中位數 $0.10$ ppb、p99 $1.0$ ppb、最大 $11.76$ ppb，恆等式在絕大多數時刻近似成立。
 * **共線性指標**：三個變數同時存在時，其共線性變異膨脹因子（VIF）值分別高達：
-  $$\text{VIF}_{NO} = 7,764,\quad \text{VIF}_{NO_2} = 25,377,\quad \text{VIF}_{NO_x} = 53,452$$
+  $$\text{VIF}_{NO} = 7,745,\quad \text{VIF}_{NO_2} = 25,643,\quad \text{VIF}_{NO_x} = 53,676$$
   （遠遠超出一般學術界認定的嚴重多重共線性臨界值 10）。
 * **Bootstrap 穩定性實驗**：對資料進行 $B=40$ 次自助法抽樣重新擬合，$\text{NO}$、$\text{NO}_2$、$\text{NO}_x$ 的迴歸係數產生了毀滅性的劇烈變動與符號反轉；而在設計矩陣中不含恆等式的誠實變數（如 $\text{O}_3$ 臭氧）其估計係數的變異係數（CV）極小，穩定性高。
 
@@ -372,7 +372,7 @@ GUI 統計軟體（SAS Enterprise Guide / SPSS）的點選介面不會留下紀�
 
 不是「用 Python 就好」——那只換掉了工具，沒有換掉問題。
 
-1. **相依套件的版本**：`uv.lock`（5,105 行）鎖到雜湊。
+1. **相依套件的版本**：`uv.lock` 鎖到雜湊。
 2. **Python 自己的版本**：`.python-version` 為 `3.12`，`pyproject.toml`
    宣告 `requires-python = ">=3.12"`，mypy 也設 `python_version = "3.12"`。
 3. **入口**：每一個分析都是一個 CLI 子指令，不是一段要照順序執行的 notebook。
