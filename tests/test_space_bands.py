@@ -20,6 +20,7 @@ These are the tests that could not be written before.
 
 from __future__ import annotations
 
+import ast
 import sys
 
 import pytest
@@ -215,3 +216,20 @@ class TestTheLevelIsAskedForRatherThanGuaranteed:
         assert "80%" in notes[0]
         assert "±9.6" in notes[0]
         assert "41,074" in notes[0], "the calibration size is what the level rests on"
+
+
+class TestTheSpaceTakesNoFiles:
+    """The page has no upload field, but Gradio serves `/upload` regardless and
+    stores what it receives until the Space restarts. `app.py` cannot be
+    imported here, so its launch call is read instead."""
+
+    def test_launch_refuses_uploads_larger_than_one_byte(self) -> None:
+        source = (REPO_ROOT / "spaces" / "forecast" / "app.py").read_text(encoding="utf-8")
+        [launch] = [
+            node
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Call) and ast.unparse(node.func) == "demo.launch"
+        ]
+        options = {option.arg: ast.literal_eval(option.value) for option in launch.keywords}
+
+        assert options.get("max_file_size") == 1

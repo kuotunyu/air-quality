@@ -320,4 +320,8 @@ if __name__ == "__main__":
     # argument wins over the environment variable (blocks.py, `ssr_mode is
     # not None`), so this pins the rendering mode the demo was built and
     # tested against rather than inheriting whatever the platform defaults to.
-    demo.launch(ssr_mode=False, run_history=False)
+    #
+    # The page takes no files, but Gradio always serves an upload route, and
+    # without a limit it stores whatever anyone sends until the next restart.
+    # `max_file_size=1` refuses any upload larger than one byte.
+    demo.launch(ssr_mode=False, run_history=False, max_file_size=1)
